@@ -1,19 +1,21 @@
 {
   "files": {
-    "main.css": "/blutils-ui/static/css/main.649f5d27.css",
-    "main.js": "/blutils-ui/static/js/main.2213d08a.js",
-    "static/js/489.a74e6e1f.chunk.js": "/blutils-ui/static/js/489.a74e6e1f.chunk.js",
+    "main.css": "/blutils-ui/static/css/main.0eb670f1.css",
+    "main.js": "/blutils-ui/static/js/main.3f970d0f.js",
+    "static/js/540.d131dae1.chunk.js": "/blutils-ui/static/js/540.d131dae1.chunk.js",
+    "static/js/528.b56af44f.chunk.js": "/blutils-ui/static/js/528.b56af44f.chunk.js",
     "static/js/453.8706bd19.chunk.js": "/blutils-ui/static/js/453.8706bd19.chunk.js",
-    "static/js/687.88555c66.chunk.js": "/blutils-ui/static/js/687.88555c66.chunk.js",
+    "static/js/687.63aaab8d.chunk.js": "/blutils-ui/static/js/687.63aaab8d.chunk.js",
     "index.html": "/blutils-ui/index.html",
-    "main.649f5d27.css.map": "/blutils-ui/static/css/main.649f5d27.css.map",
-    "main.2213d08a.js.map": "/blutils-ui/static/js/main.2213d08a.js.map",
-    "489.a74e6e1f.chunk.js.map": "/blutils-ui/static/js/489.a74e6e1f.chunk.js.map",
+    "main.0eb670f1.css.map": "/blutils-ui/static/css/main.0eb670f1.css.map",
+    "main.3f970d0f.js.map": "/blutils-ui/static/js/main.3f970d0f.js.map",
+    "540.d131dae1.chunk.js.map": "/blutils-ui/static/js/540.d131dae1.chunk.js.map",
+    "528.b56af44f.chunk.js.map": "/blutils-ui/static/js/528.b56af44f.chunk.js.map",
     "453.8706bd19.chunk.js.map": "/blutils-ui/static/js/453.8706bd19.chunk.js.map",
-    "687.88555c66.chunk.js.map": "/blutils-ui/static/js/687.88555c66.chunk.js.map"
+    "687.63aaab8d.chunk.js.map": "/blutils-ui/static/js/687.63aaab8d.chunk.js.map"
   },
   "entrypoints": [
-    "static/css/main.649f5d27.css",
-    "static/js/main.2213d08a.js"
+    "static/css/main.0eb670f1.css",
+    "static/js/main.3f970d0f.js"
   ]
 }
