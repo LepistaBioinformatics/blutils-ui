@@ -4,7 +4,7 @@ import { Component, ReactNode } from "react";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useLocation, useNavigate } from "react-router-dom";
-import { makeResult, makeTaxon, renderWithRouter } from "@/test-utils";
+import { makeResult, makeTaxon, openWrapControls, renderWithRouter } from "@/test-utils";
 import small from "@/__fixtures__/small.result.json";
 import { Results } from ".";
 import { exampleResultUrl } from "./elements/ResultLoader";
@@ -167,6 +167,8 @@ function chips() {
 // The wrap control lives in the subject view only, rendered twice (sidebar and
 // the narrow-screen copy above the content); the first is the sidebar one.
 function wrapInput() {
+  // the control starts closed, and closes again when its view is left
+  openWrapControls();
   return screen.getAllByLabelText("Wrap character")[0];
 }
 
@@ -297,6 +299,7 @@ describe("Results page — view switching", () => {
     await switchView("grouped-by-taxonomy");
     expect(screen.queryAllByLabelText("Wrap character")).toHaveLength(0);
     await switchView("grouped-by-subject");
+    openWrapControls();
     // sidebar copy + narrow-screen copy
     expect(screen.getAllByLabelText("Wrap character")).toHaveLength(2);
     expect(
@@ -310,6 +313,7 @@ describe("Results page — view switching", () => {
     renderPage();
     await uploadAndWaitForTable();
     await switchView("grouped-by-subject");
+    openWrapControls();
     // "_" groups the six small-fixture queries into S1, S2 and S3
     const suggestion = () =>
       screen.getAllByRole("button", { name: 'Use "_" as wrap character (3 groups)' })[0];
@@ -331,6 +335,7 @@ describe("Results page — view switching", () => {
     renderPage();
     await uploadAndWaitForTable();
     await switchView("grouped-by-subject");
+    openWrapControls();
     await submitWrap("_");
     expect(groupAnchors()).toHaveLength(3);
     userEvent.click(screen.getAllByRole("button", { name: "Clear wrap character" })[0]);
@@ -343,10 +348,12 @@ describe("Results page — view switching", () => {
     renderPage();
     await uploadAndWaitForTable();
     await switchView("grouped-by-subject");
+    openWrapControls();
     await submitWrap("_");
     await switchView("grouped-by-taxonomy");
     expect(groupAnchors()).toHaveLength(5);
     await switchView("grouped-by-subject");
+    openWrapControls();
     expect(groupAnchors().map((g) => g.name)).toEqual(["S1", "S2", "S3"]);
     expect(wrapInput()).toHaveValue("_");
   });
@@ -356,6 +363,7 @@ describe("Results page — view switching", () => {
     await uploadAndWaitForTable();
     await applyFilter("has:match");
     await switchView("grouped-by-subject");
+    openWrapControls();
     await submitWrap("_");
     expect(groupAnchors()).toEqual([
       { name: "S1", count: "x1" },
@@ -368,6 +376,7 @@ describe("Results page — view switching", () => {
     renderPage();
     await uploadAndWaitForTable();
     await switchView("grouped-by-subject");
+    openWrapControls();
     expect(screen.queryByLabelText("Records")).not.toBeInTheDocument();
     expect(groupAnchors().map((g) => g.name)).toEqual([
       "S1_no-hit",
@@ -383,6 +392,7 @@ describe("Results page — view switching", () => {
     renderPage();
     await uploadAndWaitForTable();
     await switchView("grouped-by-subject");
+    openWrapControls();
     await submitWrap("_");
     expect(groupAnchors()).toEqual([
       { name: "S1", count: "x2" },
@@ -395,6 +405,7 @@ describe("Results page — view switching", () => {
     renderPage();
     await uploadAndWaitForTable();
     await switchView("grouped-by-subject");
+    openWrapControls();
     await submitWrap("_");
     await switchView("table");
     expect(tableQueries()).toHaveLength(6);
@@ -406,6 +417,7 @@ describe("Results page — view switching", () => {
     renderPage();
     await uploadAndWaitForTable();
     await switchView("grouped-by-subject");
+    openWrapControls();
     await submitWrap("_");
     expect(groupAnchors()).toHaveLength(3);
     expect(logSpy).not.toHaveBeenCalled();
@@ -420,6 +432,7 @@ describe("Results page — view switching", () => {
       config: small.config,
     });
     await switchView("grouped-by-subject");
+    openWrapControls();
     await submitWrap("_");
     expect(groupAnchors()).toHaveLength(2);
     expect(groupAnchors()).toEqual(
@@ -521,6 +534,7 @@ describe("Results page — URL state and group navigation", () => {
   test("switching the view drops ?g= and keeps ?p=", async () => {
     await openDeepLink();
     await switchView("grouped-by-subject");
+    openWrapControls();
     expect(Object.fromEntries(search())).toEqual({
       p: "https://x/y.json",
       v: "grouped-by-subject",

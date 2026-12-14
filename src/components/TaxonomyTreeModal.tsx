@@ -3,6 +3,7 @@ import { Modal } from "flowbite-react";
 import { HiChevronRight } from "react-icons/hi";
 import { TaxonomyTreeNode } from "@/functions/taxonomy-tree";
 import { kebabToPlain } from "@/functions/kebab-to-plain";
+import { useI18n } from "@/i18n";
 import { translateRank } from "@/pages/@anon/Results/elements/TaxonomyCell";
 
 interface Props {
@@ -18,17 +19,18 @@ const capitalize = (value: string) => value.replace(/(^|\s)\S/g, (c) => c.toUppe
 
 /** Browse the result's lineages; picking a node filters to the records under it. */
 export function TaxonomyTreeModal({ tree, onPick, onClose }: Props) {
+  const { t } = useI18n();
   return (
     <Modal show onClose={onClose} size="2xl" dismissible>
-      <Modal.Header>Taxonomy tree</Modal.Header>
+      <Modal.Header>{t("records.tree.title")}</Modal.Header>
       <Modal.Body>
         <p className="mb-3 text-sm text-gray-600 dark:text-gray-400">
-          Expand the lineages with the arrows; click a name to show only the records under it.
+          {t("records.tree.help")}
         </p>
         {tree.length === 0 ? (
-          <p className="text-sm text-gray-500 dark:text-gray-400">No taxonomy in this result.</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">{t("records.tree.empty")}</p>
         ) : (
-          <ul role="tree" aria-label="Taxonomy tree" className="text-sm">
+          <ul role="tree" aria-label={t("records.tree.title")} className="text-sm">
             {tree.map((node) => (
               <TreeItem key={node.path} node={node} depth={0} onPick={onPick} />
             ))}
@@ -48,6 +50,7 @@ function TreeItem({
   depth: number;
   onPick: (path: string) => void;
 }) {
+  const { t } = useI18n();
   const [expanded, setExpanded] = useState(depth < DEFAULT_EXPANDED_DEPTH);
   // Children mount on first open and then stay mounted, so closing can animate too.
   const [mounted, setMounted] = useState(expanded);
@@ -76,7 +79,7 @@ function TreeItem({
         {hasChildren ? (
           <button
             type="button"
-            aria-label={`${expanded ? "Collapse" : "Expand"} ${node.name}`}
+            aria-label={t(expanded ? "records.tree.collapse" : "records.tree.expand", { name: node.name })}
             className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-gray-100 text-gray-700 hover:bg-gray-200 hover:text-gray-900 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600 dark:hover:text-white"
             onClick={toggle}
           >
@@ -92,7 +95,7 @@ function TreeItem({
         )}
         <button
           type="button"
-          title={`Filter by ${node.path}`}
+          title={t("records.tree.filterBy", { path: node.path })}
           className="rounded px-1 text-left text-gray-900 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-100 dark:hover:bg-gray-700 dark:hover:text-white"
           onClick={() => onPick(node.path)}
         >

@@ -1,0 +1,101 @@
+import type { Translation } from "@/i18n";
+import type { charts as source } from "../en/charts";
+
+export const charts: Translation<typeof source> = {
+  panel: {
+    label: "Gráficos",
+    chart: "Gráfico",
+    count: "Conteo",
+    rank: "Rango",
+    kinds: {
+      abundance: "Abundancia",
+      sunburst: "Linaje",
+      confidence: "Confianza",
+      composition: "Composición",
+      heatmap: "Mapa de calor",
+      summary: "Resumen",
+    },
+    weighting: { records: "registros", reads: "lecturas" },
+    weightingHint: {
+      records: "Uno por consulta",
+      reads: "Pondera cada consulta por las lecturas indicadas en su nombre (size_N)",
+    },
+  },
+  ranks: {
+    domain: "dominio",
+    phylum: "filo",
+    class: "clase",
+    order: "orden",
+    family: "familia",
+    genus: "género",
+    species: "especie",
+  },
+  taxon: {
+    noMatch: "Sin coincidencia",
+    unclassified: {
+      domain: "Dominio no clasificado",
+      phylum: "Filo no clasificado",
+      class: "Clase no clasificada",
+      order: "Orden no clasificado",
+      family: "Familia no clasificada",
+      genus: "Género no clasificado",
+      species: "Especie no clasificada",
+    },
+    rest: "Otros",
+    otherCount: "Otros ({count})",
+  },
+  value: {
+    records: { one: "{n} registro", other: "{n} registros" },
+    reads: { one: "{n} lectura", other: "{n} lecturas" },
+  },
+  legend: "Leyenda",
+  mark: {
+    label: "{name}: {value}, {share}",
+    share: "{name}: {share}",
+    subjectShare: "{subject}: {share} · {value}",
+  },
+  abundance: {
+    label: "Abundancia por taxón",
+    open: "{name}: {value}, {share}. Abrir el grupo",
+    openHint: "Haz clic para abrir el grupo",
+  },
+  sunburst: {
+    zoomNav: "Zoom del sunburst",
+    all: "Todo",
+    filterBy: "Filtrar por {taxon}",
+    label: "Gráfico sunburst de linaje",
+    labelOf: "Gráfico sunburst del linaje de {taxon}",
+    zoom: "{name}: {value}, {share}. Ampliar",
+  },
+  composition: {
+    label: "Composición por muestra",
+    row: "Composición de {subject}",
+    segment: "{taxon}: {share} de {subject}",
+  },
+  heatmap: {
+    label: "Proporción de cada taxón por muestra",
+    legendMax: "{share} de una muestra",
+    cell: "{taxon} en {subject}: {share}",
+  },
+  confidence: {
+    label: "Confianza por grupo",
+    legendIdentity: "Identidad (cuartiles, mediana, mín–máx)",
+    group: "Grupo",
+    identity: "identidad",
+    ruleMix: "Distribución de reglas",
+    identityLabel: "Identidad de {group}: mediana {median}%, cuartiles {q1}–{q3}%, intervalo {min}–{max}%",
+    noMatchedLabel: "{group}: ningún registro con coincidencia",
+    tooltipMedian: "Mediana {median}% · RIC {q1}–{q3}%",
+    tooltipRange: "Intervalo {min}–{max}% · n={n}",
+    noMatched: "Ningún registro con coincidencia",
+  },
+  summary: {
+    label: "Resumen por muestra",
+    subject: "Muestra",
+    records: "Registros",
+    reads: "Lecturas",
+    matched: "Con coincidencia",
+    meanIdentity: "Identidad media",
+    ruleMix: { records: "Distribución de reglas (registros)", reads: "Distribución de reglas (lecturas)" },
+  },
+};

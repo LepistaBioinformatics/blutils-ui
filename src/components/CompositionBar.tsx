@@ -1,6 +1,7 @@
 import { compositionColor } from "@/constants/sequencial-colors";
 import { kebabToScinameString } from "@/functions/kebab-to-scientific-name";
 import { Taxon } from "@/types/BlutilsResult";
+import { useI18n } from "@/i18n";
 
 interface Props {
   taxon: Taxon;
@@ -14,6 +15,7 @@ const TOP_BEANS = 5;
  * rest.
  */
 export function CompositionBar({ taxon }: Props) {
+  const { t, formatNumber } = useI18n();
   const beans = [...(taxon.consensusBeans ?? [])].sort(
     (a, b) => b.occurrences - a.occurrences
   );
@@ -26,7 +28,7 @@ export function CompositionBar({ taxon }: Props) {
       <div className="flex items-baseline justify-end gap-4 whitespace-nowrap">
         <div>
           <span className="text-base font-semibold text-gray-900 dark:text-gray-100">
-            {taxon.percIdentity.toFixed(1)}
+            {formatNumber(taxon.percIdentity, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
           </span>
           <span className="ml-0.5 text-xs text-gray-500 dark:text-gray-400">%</span>
         </div>
@@ -34,17 +36,19 @@ export function CompositionBar({ taxon }: Props) {
           <span className="text-base font-semibold text-gray-900 dark:text-gray-100">
             {taxon.bitScore}
           </span>
-          <span className="ml-1 text-xs text-gray-500 dark:text-gray-400">bits</span>
+          <span className="ml-1 text-xs text-gray-500 dark:text-gray-400">{t("records.composition.bits")}</span>
         </div>
       </div>
       <div
         role="img"
         aria-label={
           shown.length > 0
-            ? `Composition: ${beans
-                .map((b) => `${kebabToScinameString(b.identifier, b.rank)} ×${b.occurrences}`)
-                .join(", ")}`
-            : "Composition: no consensus beans"
+            ? t("records.composition.label", {
+                beans: beans
+                  .map((b) => `${kebabToScinameString(b.identifier, b.rank)} ×${b.occurrences}`)
+                  .join(", "),
+              })
+            : t("records.composition.empty")
         }
         className="flex h-4 w-full items-center gap-0.5"
       >
@@ -64,7 +68,7 @@ export function CompositionBar({ taxon }: Props) {
         {hidden > 0 && (
           <span
             className="ml-1 shrink-0 text-xs text-gray-500 dark:text-gray-400"
-            title={`${hidden} more`}
+            title={t("records.composition.more", { count: hidden })}
           >
             +{hidden}
           </span>

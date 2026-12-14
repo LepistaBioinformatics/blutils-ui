@@ -1,0 +1,101 @@
+import type { Translation } from "@/i18n";
+import type { charts as source } from "../en/charts";
+
+export const charts: Translation<typeof source> = {
+  panel: {
+    label: "图表",
+    chart: "图表",
+    count: "计数方式",
+    rank: "分类等级",
+    kinds: {
+      abundance: "丰度",
+      sunburst: "谱系",
+      confidence: "置信度",
+      composition: "组成",
+      heatmap: "热图",
+      summary: "汇总",
+    },
+    weighting: { records: "记录", reads: "reads" },
+    weightingHint: {
+      records: "每条查询序列计为 1",
+      reads: "按查询序列名称中的 reads 数（size_N）加权",
+    },
+  },
+  ranks: {
+    domain: "域",
+    phylum: "门",
+    class: "纲",
+    order: "目",
+    family: "科",
+    genus: "属",
+    species: "种",
+  },
+  taxon: {
+    noMatch: "无匹配",
+    unclassified: {
+      domain: "未分类域",
+      phylum: "未分类门",
+      class: "未分类纲",
+      order: "未分类目",
+      family: "未分类科",
+      genus: "未分类属",
+      species: "未分类种",
+    },
+    rest: "其他",
+    otherCount: "其他（{count}）",
+  },
+  value: {
+    records: { other: "{n} 条记录" },
+    reads: { other: "{n} reads" },
+  },
+  legend: "图例",
+  mark: {
+    label: "{name}：{value}，{share}",
+    share: "{name}：{share}",
+    subjectShare: "{subject}：{share} · {value}",
+  },
+  abundance: {
+    label: "各分类单元的丰度",
+    open: "{name}：{value}，{share}。打开该分组",
+    openHint: "点击打开该分组",
+  },
+  sunburst: {
+    zoomNav: "旭日图缩放",
+    all: "全部",
+    filterBy: "按 {taxon} 筛选",
+    label: "谱系旭日图",
+    labelOf: "{taxon} 的谱系旭日图",
+    zoom: "{name}：{value}，{share}。放大",
+  },
+  composition: {
+    label: "各样本的组成",
+    row: "{subject} 的组成",
+    segment: "{taxon}：占 {subject} 的 {share}",
+  },
+  heatmap: {
+    label: "各样本中每个分类单元的占比",
+    legendMax: "占单个样本的 {share}",
+    cell: "{subject} 中的 {taxon}：{share}",
+  },
+  confidence: {
+    label: "各分组的置信度",
+    legendIdentity: "一致性（四分位数、中位数、最小–最大值）",
+    group: "分组",
+    identity: "一致性",
+    ruleMix: "规则分布",
+    identityLabel: "{group} 的一致性：中位数 {median}%，四分位数 {q1}–{q3}%，范围 {min}–{max}%",
+    noMatchedLabel: "{group}：无匹配记录",
+    tooltipMedian: "中位数 {median}% · 四分位距 {q1}–{q3}%",
+    tooltipRange: "范围 {min}–{max}% · n={n}",
+    noMatched: "无匹配记录",
+  },
+  summary: {
+    label: "各样本汇总",
+    subject: "样本",
+    records: "记录",
+    reads: "Reads",
+    matched: "已匹配",
+    meanIdentity: "平均一致性",
+    ruleMix: { records: "规则分布（记录）", reads: "规则分布（reads）" },
+  },
+};

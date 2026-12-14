@@ -6,6 +6,7 @@ import { kebabToPlain } from "@/functions/kebab-to-plain";
 import { readableLineage } from "@/functions/record-filter";
 import { RecordSort, SortKey } from "@/functions/sort-records";
 import { HiArrowSmDown, HiArrowSmUp, HiSelector } from "react-icons/hi";
+import { useI18n } from "@/i18n";
 import { CopyToClipboard } from "./CopyToClipBoard";
 import { CompositionBar } from "./CompositionBar";
 import { RuleBadge } from "./RuleBadge";
@@ -34,28 +35,27 @@ interface RecordHeaderProps {
 
 function SortButton({
   sortKey,
-  label,
   sort,
   onSort,
 }: {
   sortKey: SortKey;
-  label: string;
   sort: RecordSort | null;
   onSort: (key: SortKey) => void;
 }) {
+  const { t } = useI18n();
   const active = sort?.key === sortKey;
   const Arrow = sort?.direction === "desc" ? HiArrowSmDown : HiArrowSmUp;
   return (
     <button
       type="button"
-      aria-label={`Sort by ${label}`}
+      aria-label={t(`records.sort.by.${sortKey}`)}
       aria-pressed={active}
       onClick={() => onSort(sortKey)}
       className={`inline-flex items-center gap-0.5 rounded px-1 py-0.5 uppercase tracking-wide hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white ${
         active ? "text-gray-900 dark:text-white" : ""
       }`}
     >
-      {label}
+      {t(`records.columns.${sortKey}`)}
       {active ? (
         <Arrow aria-hidden className="h-4 w-4" />
       ) : (
@@ -69,6 +69,7 @@ const ariaSort = (sort: RecordSort | null | undefined, keys: SortKey[]) =>
   sort && keys.includes(sort.key) ? (sort.direction === "asc" ? "ascending" : "descending") : undefined;
 
 export function RecordHeader({ sort, onSort }: RecordHeaderProps = {}) {
+  const { t } = useI18n();
   const sortable = sort !== undefined && onSort;
   return (
     <div
@@ -80,26 +81,26 @@ export function RecordHeader({ sort, onSort }: RecordHeaderProps = {}) {
       <div role="columnheader" aria-sort={ariaSort(sort, ["query", "taxonomy"])} className="flex items-center gap-1">
         {sortable ? (
           <>
-            <SortButton sortKey="query" label="Query" sort={sort} onSort={onSort} />
+            <SortButton sortKey="query" sort={sort} onSort={onSort} />
             <span aria-hidden>·</span>
-            <SortButton sortKey="taxonomy" label="Taxonomy" sort={sort} onSort={onSort} />
+            <SortButton sortKey="taxonomy" sort={sort} onSort={onSort} />
           </>
         ) : (
-          "Query"
+          t("records.columns.query")
         )}
       </div>
       <div role="columnheader" aria-sort={ariaSort(sort, ["taxon"])}>
         {sortable ? (
-          <SortButton sortKey="taxon" label="Proposed taxon" sort={sort} onSort={onSort} />
+          <SortButton sortKey="taxon" sort={sort} onSort={onSort} />
         ) : (
-          "Proposed taxon"
+          t("records.columns.taxon")
         )}
       </div>
       <div role="columnheader" className="max-md:hidden">
-        Rule
+        {t("records.columns.rule")}
       </div>
       <div role="columnheader" className="text-right max-md:hidden">
-        Composition
+        {t("records.columns.composition")}
       </div>
     </div>
   );
@@ -113,6 +114,7 @@ interface Props {
 }
 
 export function RecordItem({ record, onOpenDetails, active = false }: Props) {
+  const { t } = useI18n();
   const taxon = record.taxon;
   const mostProbable = BeanSelectionRules.getMostProbableTaxon(taxon?.consensusBeans);
   const lineage = readableLineage(taxon?.taxonomy);
@@ -188,7 +190,7 @@ export function RecordItem({ record, onOpenDetails, active = false }: Props) {
         </>
       ) : (
         <div className={`text-gray-500 dark:text-gray-400 md:col-span-3 ${STACKED}`}>
-          No significant match
+          {t("records.item.noMatch")}
         </div>
       )}
     </article>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Modal } from "flowbite-react";
 import { BeanSelectionRules } from "@/types/BeanSelectionRules";
+import { useI18n } from "@/i18n";
 
 type RuleKind = BeanSelectionRules.RuleKind;
 
@@ -17,9 +18,10 @@ interface Props {
 
 /** The rule word as a static tag (no modal), e.g. inside another dialog. */
 export function RuleTag({ rule }: Props) {
+  const { t } = useI18n();
   return (
     <span className={`rounded-full px-2.5 py-0.5 text-sm font-medium ${COLOR[rule]}`}>
-      {BeanSelectionRules.RULE_INFO[rule].label}
+      {t(`records.rules.${rule}.label`)}
     </span>
   );
 }
@@ -27,18 +29,19 @@ export function RuleTag({ rule }: Props) {
 /** The rule as a word; clicking it explains every rule in a modal. */
 export function RuleBadge({ rule }: Props) {
   const [open, setOpen] = useState(false);
-  const info = BeanSelectionRules.RULE_INFO[rule];
+  const { t } = useI18n();
+  const label = t(`records.rules.${rule}.label`);
 
   return (
     <>
       <button
         type="button"
-        title={info.summary}
-        aria-label={`Rule: ${info.label}. Show how rules work`}
+        title={t(`records.rules.${rule}.summary`)}
+        aria-label={t("records.ruleBadge.label", { rule: label })}
         onClick={() => setOpen(true)}
         className={`rounded-full px-2.5 py-0.5 text-sm font-medium hover:underline ${COLOR[rule]}`}
       >
-        {info.label}
+        {label}
       </button>
       {open && <RulesModal current={rule} onClose={() => setOpen(false)} />}
     </>
@@ -46,17 +49,16 @@ export function RuleBadge({ rule }: Props) {
 }
 
 function RulesModal({ current, onClose }: { current: RuleKind; onClose: () => void }) {
+  const { t } = useI18n();
   return (
     <Modal show onClose={onClose} size="lg" dismissible>
-      <Modal.Header>How the proposed taxon is chosen</Modal.Header>
+      <Modal.Header>{t("records.ruleBadge.modalTitle")}</Modal.Header>
       <Modal.Body>
         <p className="mb-4 text-sm text-gray-600 dark:text-gray-400">
-          Each record keeps the consensus beans (candidate taxa and how many reference hits
-          support each). The rule tells how the most probable taxon was picked among them.
+          {t("records.ruleBadge.intro")}
         </p>
         <ul className="flex flex-col gap-3">
           {BeanSelectionRules.RULE_KINDS.map((kind) => {
-            const info = BeanSelectionRules.RULE_INFO[kind];
             const active = kind === current;
             return (
               <li
@@ -70,11 +72,11 @@ function RulesModal({ current, onClose }: { current: RuleKind; onClose: () => vo
               >
                 <div className="mb-1 flex items-center gap-2">
                   <span className={`rounded-full px-2.5 py-0.5 text-sm font-medium ${COLOR[kind]}`}>
-                    {info.label}
+                    {t(`records.rules.${kind}.label`)}
                   </span>
-                  <span className="text-sm text-gray-700 dark:text-gray-300">{info.summary}</span>
+                  <span className="text-sm text-gray-700 dark:text-gray-300">{t(`records.rules.${kind}.summary`)}</span>
                 </div>
-                <p className="text-sm text-gray-600 dark:text-gray-400">{info.explanation}</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400">{t(`records.rules.${kind}.explanation`)}</p>
               </li>
             );
           })}

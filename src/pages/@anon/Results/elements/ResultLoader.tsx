@@ -4,6 +4,7 @@ import { Button, Spinner } from "flowbite-react";
 import { HiOutlineUpload } from "react-icons/hi";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { MessageKey, useI18n } from "@/i18n";
 
 /**
  * Sample dataset: the ZymoBIOMICS mock ITS run classified with the relaxed
@@ -17,8 +18,10 @@ export function exampleResultUrl(): string {
   return new URL(`${process.env.PUBLIC_URL}${EXAMPLE_RESULT_PATH}`, window.location.origin).href;
 }
 
-const INVALID_FILE_MESSAGE =
-  "That file isn't a valid Blutils result. Make sure it's the blutils.consensus.json your run produced.";
+/** The file a Blutils run writes; a file name, the same in every language. */
+const RESULT_FILE_NAME = "blutils.consensus.json";
+
+const INVALID_FILE_MESSAGE: MessageKey = "results.loader.errors.invalidFile";
 
 function parseBlutilsResult(text: string): BlutilsResult {
   const parsed: unknown = JSON.parse(text);
@@ -41,9 +44,10 @@ interface Props {
 }
 
 export function ResultLoader({ resultSetter }: Props) {
+  const { t, rich } = useI18n();
   const [isLoading, setIsLoading] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<MessageKey | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const { register, handleSubmit } = useForm<IFormInput>();
   const fileField = register("content");
@@ -111,8 +115,8 @@ export function ResultLoader({ resultSetter }: Props) {
           () =>
             setError(
               path === exampleResultUrl()
-                ? "Couldn't load the sample dataset. Please try again."
-                : "Couldn't load the result file. Check the URL and try again."
+                ? "results.loader.errors.sample"
+                : "results.loader.errors.url"
             )
         )
         .finally(() => setIsLoading(false));
@@ -147,11 +151,12 @@ export function ResultLoader({ resultSetter }: Props) {
     <div className="m-auto my-24 flex w-full max-w-lg flex-col gap-8 rounded-xl border border-gray-200 bg-surface p-8 shadow-sm dark:border-gray-700 dark:bg-surface-dark">
       <header className="text-center">
         <h1 className="text-2xl font-bold tracking-tight text-ink dark:text-gray-100">
-          Open your results
+          {t("results.loader.title")}
         </h1>
         <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
-          Load the <code className="text-[0.8em]">blutils.consensus.json</code>{" "}
-          your Blutils run produced to explore the taxonomic consensus.
+          {rich("results.loader.description", {
+            file: <code className="text-[0.8em]">{RESULT_FILE_NAME}</code>,
+          })}
         </p>
       </header>
 
@@ -175,39 +180,46 @@ export function ResultLoader({ resultSetter }: Props) {
           >
             <HiOutlineUpload className="mb-1 h-7 w-7 text-gray-400 dark:text-gray-500" />
             <span className="text-sm font-medium text-ink dark:text-gray-100">
-              {fileName ?? "Choose your result file"}
+              {fileName ?? t("results.loader.choose")}
             </span>
             <span className="text-xs text-gray-600 dark:text-gray-400">
-              {fileName ? "Click to choose a different file" : "blutils.consensus.json from your run"}
+              {fileName
+                ? t("results.loader.changeHint")
+                : t("results.loader.chooseHint", { file: RESULT_FILE_NAME })}
             </span>
           </label>
         </div>
 
         {error && (
           <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-            {error}
+            {t(error, { file: RESULT_FILE_NAME })}
           </p>
         )}
 
         <Button type="submit" fullSized disabled={!fileName}>
-          View results
+          {t("results.loader.submit")}
         </Button>
       </form>
 
       <div className="border-t border-gray-200 pt-5 text-center dark:border-gray-700">
         <p className="text-sm text-gray-600 dark:text-gray-400">
-          New to Blutils?{" "}
-          <button
-            type="button"
-            onClick={() => handleLoadFromPath(exampleResultUrl())}
-            disabled={isLoading}
-            className="font-medium text-gray-700 underline decoration-dotted underline-offset-2 hover:text-gray-900 disabled:opacity-60 dark:text-gray-300 dark:hover:text-white"
-          >
-            Load a sample dataset
-          </button>{" "}
-          <span className="text-xs text-gray-500 dark:text-gray-400">
-            (ZymoBIOMICS mock, ITS, relaxed)
-          </span>
+          {rich("results.loader.sample.prompt", {
+            action: (
+              <button
+                type="button"
+                onClick={() => handleLoadFromPath(exampleResultUrl())}
+                disabled={isLoading}
+                className="font-medium text-gray-700 underline decoration-dotted underline-offset-2 hover:text-gray-900 disabled:opacity-60 dark:text-gray-300 dark:hover:text-white"
+              >
+                {t("results.loader.sample.action")}
+              </button>
+            ),
+            note: (
+              <span className="text-xs text-gray-500 dark:text-gray-400">
+                {t("results.loader.sample.note")}
+              </span>
+            ),
+          })}
           {isLoading && <Spinner size="sm" className="ml-2 align-middle" />}
         </p>
       </div>

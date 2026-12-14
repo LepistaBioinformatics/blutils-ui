@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 import { renderWithRouter } from "@/test-utils";
@@ -7,31 +7,66 @@ import { Docs } from ".";
 
 // react-markdown and remark-gfm are ESM-only. The mock renders the Markdown
 // source as text, except `![alt](src)` and `[text](href)`, which go through the
-// `components` map so the page's img/a overrides can be tested.
+// `components` map so the page's img/a overrides can be tested, and fenced
+// code blocks, which go through `components.pre` with the hast node
+// react-markdown would pass (a `code` child carrying the info-string meta).
 jest.mock("react-markdown", () => {
   const TOKEN = /(!?)\[([^\]]*)\]\(([^)]*)\)/g;
+  const FENCE = /```(\w*)[ \t]*([^\n]*)\n([\s\S]*?)```/g;
   return {
     __esModule: true,
     default: ({ children, components, remarkPlugins }: any) => {
-      const { img: Img, a: A } = components;
+      const { img: Img, a: A, pre: Pre } = components;
+
+      const inline = (text: string, prefix: string) => {
+        const parts: any[] = [];
+        let last = 0;
+        for (const match of Array.from(text.matchAll(TOKEN))) {
+          const index = match.index as number;
+          parts.push(text.slice(last, index));
+          const [whole, bang, label, target] = match;
+          parts.push(
+            bang ? (
+              <Img key={prefix + index} src={target} alt={label || undefined} />
+            ) : (
+              <A key={prefix + index} href={target}>
+                {label}
+              </A>
+            )
+          );
+          last = index + whole.length;
+        }
+        parts.push(text.slice(last));
+        return parts;
+      };
+
       const parts: any[] = [];
       let last = 0;
-      let match: RegExpExecArray | null;
-      while ((match = TOKEN.exec(children)) !== null) {
-        parts.push(children.slice(last, match.index));
-        const [, bang, text, target] = match;
+      for (const match of Array.from((children as string).matchAll(FENCE))) {
+        const index = match.index as number;
+        parts.push(...inline(children.slice(last, index), `${index}-`));
+        const [whole, , meta, value] = match;
+        const node = {
+          type: "element",
+          tagName: "pre",
+          children: [
+            {
+              type: "element",
+              tagName: "code",
+              data: meta ? { meta } : undefined,
+              children: [{ type: "text", value }],
+            },
+          ],
+        };
         parts.push(
-          bang ? (
-            <Img key={match.index} src={target} alt={text || undefined} />
-          ) : (
-            <A key={match.index} href={target}>
-              {text}
-            </A>
-          )
+          <Pre key={`fence-${index}`} node={node}>
+            <code>{value}</code>
+          </Pre>
         );
-        last = TOKEN.lastIndex;
+        last = index + whole.length;
       }
-      parts.push(children.slice(last));
+      parts.push(...inline(children.slice(last), "end-"));
+
       return (
         <div
           data-testid="markdown"
@@ -256,5 +291,133 @@ describe("Docs page — markdownComponents", () => {
     expect(link).toHaveAttribute("href", href);
     expect(link).not.toHaveAttribute("target");
     expect(link).not.toHaveAttribute("rel");
+  });
+});
+
+describe("Docs page — interactive commands", () => {
+  const PAGE = [
+    "# Create the database",
+    "",
+    '<!-- blutils:param label="Database directory" default="blutils_db" -->',
+    '<!-- blutils:param label="SRA run" default="SRR1" -->',
+    "",
+    "```bash interactive",
+    "blu build-db download ncbi-16s -o blutils_db",
+    "```",
+    "",
+    "```bash",
+    "ls blutils_db",
+    "```",
+    "",
+    "```bash interactive",
+    "cat qc/SRR1.fasta | \\",
+    "    blu blastn -d blutils_db/db",
+    "```",
+    "",
+  ].join("\n");
+
+  const serve = (body: string) =>
+    fetchSpy.mockImplementation(() => Promise.resolve(fakeResponse(body) as unknown as Response));
+
+  const parameters = () => screen.getByRole("region", { name: "Command parameters" });
+
+  test("a page without declarations shows no parameters panel", async () => {
+    renderDocs("/docs");
+    await screen.findByTestId("markdown");
+    expect(screen.queryByRole("region", { name: "Command parameters" })).not.toBeInTheDocument();
+  });
+
+  test("declared parameters become inputs holding their defaults", async () => {
+    serve(PAGE);
+    renderDocs("/docs/create-database");
+    await screen.findByTestId("markdown");
+
+    const panel = within(parameters());
+    expect(panel.getByRole("textbox", { name: "Database directory" })).toHaveValue("blutils_db");
+    expect(panel.getByRole("textbox", { name: "SRA run" })).toHaveValue("SRR1");
+  });
+
+  test("the declarations are not rendered as text", async () => {
+    serve(PAGE);
+    renderDocs("/docs/create-database");
+    expect(await screen.findByTestId("markdown")).not.toHaveTextContent("blutils:param");
+  });
+
+  test("interactive blocks follow the inputs; other blocks do not", async () => {
+    serve(PAGE);
+    renderDocs("/docs/create-database");
+    const markdown = await screen.findByTestId("markdown");
+    expect(markdown).toHaveTextContent("blu build-db download ncbi-16s -o blutils_db");
+
+    const input = within(parameters()).getByRole("textbox", { name: "Database directory" });
+    userEvent.clear(input);
+    userEvent.type(input, "/data/refs");
+
+    expect(markdown).toHaveTextContent("blu build-db download ncbi-16s -o /data/refs");
+    expect(markdown).toHaveTextContent("blu blastn -d /data/refs/db");
+    // the block without `interactive` keeps the text of the page
+    expect(markdown).toHaveTextContent("ls blutils_db");
+
+    userEvent.type(within(parameters()).getByRole("textbox", { name: "SRA run" }), "{selectall}ERR9");
+    expect(markdown).toHaveTextContent("cat qc/ERR9.fasta");
+  });
+
+  test("an emptied input falls back to the default in the commands", async () => {
+    serve(PAGE);
+    renderDocs("/docs/create-database");
+    const markdown = await screen.findByTestId("markdown");
+
+    userEvent.clear(within(parameters()).getByRole("textbox", { name: "Database directory" }));
+    expect(markdown).toHaveTextContent("blu build-db download ncbi-16s -o blutils_db");
+  });
+
+  test("every block gets a copy button; interactive ones copy the adapted command", async () => {
+    // setupTests installs a mocked navigator.clipboard before every test
+    const writeText = navigator.clipboard.writeText as jest.Mock;
+    serve(PAGE);
+    renderDocs("/docs/create-database");
+    await screen.findByTestId("markdown");
+
+    expect(screen.getAllByRole("button", { name: /^Copy code:/ })).toHaveLength(3);
+
+    const input = within(parameters()).getByRole("textbox", { name: "Database directory" });
+    userEvent.clear(input);
+    userEvent.type(input, "out");
+
+    userEvent.click(screen.getByRole("button", { name: "Copy code: blu build-db download ncbi-16s -o out" }));
+    expect(writeText).toHaveBeenCalledWith("blu build-db download ncbi-16s -o out");
+
+    // the block without `interactive` copies the text of the page
+    userEvent.click(screen.getByRole("button", { name: "Copy code: ls blutils_db" }));
+    expect(writeText).toHaveBeenLastCalledWith("ls blutils_db");
+
+    // a multi-line command is copied whole, named by its first line
+    userEvent.click(screen.getByRole("button", { name: "Copy code: cat qc/SRR1.fasta | \\" }));
+    expect(writeText).toHaveBeenLastCalledWith("cat qc/SRR1.fasta | \\\n    blu blastn -d out/db");
+  });
+
+  test("only the values typed by the reader are highlighted", async () => {
+    serve(PAGE);
+    renderDocs("/docs/create-database");
+    const markdown = await screen.findByTestId("markdown");
+
+    const marked = Array.from(markdown.querySelectorAll("code span")).map((span) => span.textContent);
+    expect(marked).toEqual(["blutils_db", "SRR1", "blutils_db"]);
+  });
+
+  test("a typed value carries over to the next page that declares the same default", async () => {
+    serve(PAGE);
+    renderDocs("/docs/create-database");
+    await screen.findByTestId("markdown");
+
+    const input = within(parameters()).getByRole("textbox", { name: "Database directory" });
+    userEvent.clear(input);
+    userEvent.type(input, "shared");
+
+    userEvent.click(sidebarLink("Run BLAST & consensus"));
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
+    await screen.findByTestId("markdown");
+
+    expect(within(parameters()).getByRole("textbox", { name: "Database directory" })).toHaveValue("shared");
   });
 });

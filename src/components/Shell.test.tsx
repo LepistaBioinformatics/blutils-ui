@@ -72,10 +72,49 @@ describe("Shell", () => {
     expect(navLink("Explorer")).not.toHaveClass(ACTIVE_CLASS);
   });
 
+  test("the Databases link sits between Explorer and Docs", () => {
+    renderShell("/");
+    const names = within(screen.getByRole("navigation"))
+      .getAllByRole("link")
+      .map((link) => link.textContent!.trim());
+    expect(names.slice(names.indexOf("Explorer"), names.indexOf("Docs") + 1)).toEqual([
+      "Explorer",
+      "Databases",
+      "Docs",
+    ]);
+    expect(navLink(/Databases/)).toHaveAttribute("href", "/databases");
+    expect(navLink(/Databases/)).toHaveClass(INACTIVE_CLASS);
+    expect(navLink(/Databases/)).not.toHaveClass(ACTIVE_CLASS);
+  });
+
+  test.each(["/databases", "/databases?db=ncbi-16s"])(
+    "on %s the Databases link is active and Explorer and Docs are not",
+    (route) => {
+      renderShell(route);
+      expect(navLink(/Databases/)).toHaveClass(ACTIVE_CLASS);
+      expect(navLink("Explorer")).not.toHaveClass(ACTIVE_CLASS);
+      expect(navLink("Explorer")).toHaveClass(INACTIVE_CLASS);
+      expect(navLink(/Docs/)).not.toHaveClass(ACTIVE_CLASS);
+    }
+  );
+
+  test.each(["/docs", "/docs/run-blast"])("on %s the Databases link is not active", (route) => {
+    renderShell(route);
+    expect(navLink(/Databases/)).not.toHaveClass(ACTIVE_CLASS);
+  });
+
+  test("the footer Databases link is internal", () => {
+    renderShell("/");
+    const link = within(footer()!).getByRole("link", { name: "Databases" });
+    expect(link).toHaveAttribute("href", "/databases");
+    expect(link).not.toHaveAttribute("target");
+  });
+
   test("external links open in a new tab with rel=noreferrer", () => {
     renderShell("/");
     const external = [
-      [navLink(/Bioinformatics\s+Tools/), "https://lepista.com.br/#bioinformatics-tools"],
+      // the navigation bar uses the short name; the full one is the link title
+      [navLink("Tools"), "https://lepista.com.br/#bioinformatics-tools"],
       [navLink(/Blutils$/), "https://github.com/LepistaBioinformatics/blutils"],
       [screen.getByRole("link", { name: "Lepista Bioinformatics Lab" }), "https://lepista.com.br"],
       [screen.getByRole("link", { name: "GitHub" }), "https://github.com/LepistaBioinformatics/blutils"],

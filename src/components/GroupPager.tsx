@@ -2,6 +2,7 @@ import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { FaAngleLeft, FaAngleRight } from "react-icons/fa";
 import { VirtualList, VirtualListHandle } from "./VirtualList";
 import { isNavigationKey } from "@/functions/navigation-keys";
+import { useI18n } from "@/i18n";
 
 export interface PagerGroup {
   name: string;
@@ -35,6 +36,7 @@ const MOBILE_NAV =
  * narrow screens) and the ArrowLeft/ArrowRight keys.
  */
 export function GroupPager({ groups, current, onNavigate, sidebarHeader, children }: Props) {
+  const { t } = useI18n();
   const hasPrevious = current > 0;
   const hasNext = current < groups.length - 1;
 
@@ -88,12 +90,12 @@ export function GroupPager({ groups, current, onNavigate, sidebarHeader, childre
   return (
     <div className="flex min-h-0 flex-1 pb-6">
       <nav
-        aria-label="Groups"
+        aria-label={t("records.pager.label")}
         className="hidden w-72 shrink-0 flex-col py-3 text-gray-900 dark:text-gray-100 md:flex"
       >
         {sidebarHeader && <div className="mb-2 pb-1">{sidebarHeader}</div>}
         <div className="px-4 pb-2 text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-          {groups.length} groups
+          {t("records.pager.count", { count: groups.length })}
         </div>
         <VirtualList
           className="flex-1"
@@ -131,7 +133,7 @@ export function GroupPager({ groups, current, onNavigate, sidebarHeader, childre
         {hasPrevious && (
           <button
             type="button"
-            aria-label="Previous group"
+            aria-label={t("records.pager.previous")}
             title={groups[current - 1].name}
             className={`${WIDE_NAV} left-0`}
             onClick={() => go("prev")}
@@ -148,7 +150,7 @@ export function GroupPager({ groups, current, onNavigate, sidebarHeader, childre
         {hasNext && (
           <button
             type="button"
-            aria-label="Next group"
+            aria-label={t("records.pager.next")}
             title={groups[current + 1].name}
             className={`${WIDE_NAV} right-0`}
             onClick={() => go("next")}
@@ -161,7 +163,7 @@ export function GroupPager({ groups, current, onNavigate, sidebarHeader, childre
           {hasPrevious ? (
             <button
               type="button"
-              aria-label="Previous group"
+              aria-label={t("records.pager.previous")}
               className={MOBILE_NAV}
               onClick={() => go("prev")}
             >
@@ -176,7 +178,7 @@ export function GroupPager({ groups, current, onNavigate, sidebarHeader, childre
           {hasNext ? (
             <button
               type="button"
-              aria-label="Next group"
+              aria-label={t("records.pager.next")}
               className={MOBILE_NAV}
               onClick={() => go("next")}
             >

@@ -1,5 +1,5 @@
-import { Composition, Weighting } from "@/functions/chart-data";
-import { formatValue, percent, useChartTooltip } from "./ChartTooltip";
+import { Composition, taxonLabel, Weighting } from "@/functions/chart-data";
+import { useChartFormat, useChartTooltip } from "./ChartTooltip";
 
 interface Props {
   data: Composition;
@@ -7,7 +7,6 @@ interface Props {
 }
 
 const STEPS = 7;
-const capitalize = (value: string) => value.replace(/(^|\s)\S/g, (c) => c.toUpperCase());
 
 /** Sequential bins of the share, relative to the largest share in the table. */
 function step(share: number, max: number) {
@@ -18,25 +17,26 @@ function step(share: number, max: number) {
 /** Subjects × top taxa; one sequential hue, light (low share) to dark (high). */
 export function CompositionHeatmap({ data, weighting }: Props) {
   const { containerRef, bind, node } = useChartTooltip();
+  const { t, value: formatValue, percent } = useChartFormat();
   const max = Math.max(0, ...data.rows.flatMap((row) => row.shares));
 
   return (
     <div ref={containerRef} className="relative overflow-x-auto">
-      <div className="mb-3 flex items-center gap-2 text-xs text-gray-600 dark:text-gray-400" aria-label="Legend">
+      <div className="mb-3 flex items-center gap-2 text-xs text-gray-600 dark:text-gray-400" aria-label={t("charts.legend")}>
         <span>0%</span>
         {Array.from({ length: STEPS }, (_, i) => (
           <span key={i} className="inline-block h-3 w-5 rounded-sm" style={{ background: `var(--seq-${i + 1})` }} />
         ))}
-        <span>{percent(max)} of a subject</span>
+        <span>{t("charts.heatmap.legendMax", { share: percent(max) })}</span>
       </div>
-      <table className="border-separate border-spacing-0.5 text-xs" aria-label="Share of each taxon per subject">
+      <table className="border-separate border-spacing-0.5 text-xs" aria-label={t("charts.heatmap.label")}>
         <thead>
           <tr>
             <th />
             {data.taxa.map((taxon) => (
               <th key={taxon} scope="col" className="h-32 w-7 align-bottom font-normal text-gray-600 dark:text-gray-400">
-                <span className="inline-block max-h-32 truncate [writing-mode:vertical-rl] rotate-180" title={capitalize(taxon)}>
-                  {capitalize(taxon)}
+                <span className="inline-block max-h-32 truncate [writing-mode:vertical-rl] rotate-180" title={taxonLabel(taxon, t)}>
+                  {taxonLabel(taxon, t)}
                 </span>
               </th>
             ))}
@@ -53,14 +53,18 @@ export function CompositionHeatmap({ data, weighting }: Props) {
                   key={data.taxa[i]}
                   data-testid="heatmap-cell"
                   tabIndex={0}
-                  aria-label={`${capitalize(data.taxa[i])} in ${row.subject}: ${percent(share)}`}
+                  aria-label={t("charts.heatmap.cell", { taxon: taxonLabel(data.taxa[i], t), subject: row.subject, share: percent(share) })}
                   className="h-6 w-7 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-gray-400"
                   style={{ background: `var(--seq-${step(share, max)})` }}
                   {...bind(
                     <>
-                      <div className="font-semibold">{capitalize(data.taxa[i])}</div>
+                      <div className="font-semibold">{taxonLabel(data.taxa[i], t)}</div>
                       <div>
-                        {row.subject}: {percent(share)} · {formatValue(Math.round(share * row.total), weighting)}
+                        {t("charts.mark.subjectShare", {
+                          subject: row.subject,
+                          share: percent(share),
+                          value: formatValue(Math.round(share * row.total), weighting),
+                        })}
                       </div>
                     </>
                   )}

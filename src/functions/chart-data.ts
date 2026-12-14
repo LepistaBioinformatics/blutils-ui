@@ -1,6 +1,7 @@
 import { Result } from "@/types/BlutilsResult";
 import { BeanSelectionRules } from "@/types/BeanSelectionRules";
 import { readableLineage } from "./record-filter";
+import type { Translate } from "@/i18n";
 
 export type Weighting = "records" | "reads";
 
@@ -19,6 +20,26 @@ const RANK_PREFIXES: Record<ChartRank, string[]> = {
 };
 
 export const NO_MATCH = "No match";
+
+const UNCLASSIFIED = /^Unclassified (\w+)$/;
+const OTHER = /^Other \((\d+)\)$/;
+
+/** Whether `name` is the folded item of `foldOther`. */
+export const isOtherItem = (name: string) => OTHER.test(name);
+
+/**
+ * Display text of an aggregated taxon name. Names from the data are only
+ * capitalized; the placeholders this module creates (`NO_MATCH`, "Unclassified
+ * <rank>", "Other (n)") stay stable identifiers and are translated here.
+ */
+export function taxonLabel(name: string, t: Translate): string {
+  if (name === NO_MATCH) return t("charts.taxon.noMatch");
+  const other = name.match(OTHER);
+  if (other) return t("charts.taxon.otherCount", { count: Number(other[1]) });
+  const rank = name.match(UNCLASSIFIED)?.[1] as ChartRank | undefined;
+  if (rank && CHART_RANKS.includes(rank)) return t(`charts.taxon.unclassified.${rank}`);
+  return name.replace(/(^|\s)\S/g, (c) => c.toUpperCase());
+}
 
 /** Reads behind a dereplicated query (`…_size_54`, `…;size=54`); 1 without a size. */
 export function readCount(query: string): number {

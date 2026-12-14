@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { makeResult, makeTaxon } from "@/test-utils";
+import { makeResult, makeTaxon, openWrapControls } from "@/test-utils";
 import { Result } from "@/types/BlutilsResult";
 import { ResultsGroupedByQuery } from "@/types/GroupedResults";
 import { ViewType } from "@/types/ViewType";
@@ -99,6 +99,8 @@ async function renderGrouped(
   );
   // let the virtualizer measure and floating-ui settle
   await act(async () => {});
+  // the wrap control starts closed; these tests reach into its options
+  openWrapControls();
   return { ...utils, onGroupChange, onWrapCharacterChange };
 }
 

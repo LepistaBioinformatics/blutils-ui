@@ -17,6 +17,7 @@ import {
   RecordSort,
   sortRecords,
 } from "@/functions/sort-records";
+import { useI18n } from "@/i18n";
 
 interface Props {
   /** Already filtered records (one group per query). */
@@ -26,6 +27,7 @@ interface Props {
 }
 
 export function Table({ records, total }: Props) {
+  const { t } = useI18n();
   const [currentQuery, setCurrentQuery] = useState<Result | undefined>(undefined);
 
   const [sort, setSort] = useState<RecordSort | null>(DEFAULT_SORT);
@@ -55,7 +57,7 @@ export function Table({ records, total }: Props) {
         <RecordHeader sort={sort} onSort={(key) => setSort((current) => nextSort(current, key))} />
         <VirtualList
           className="flex-1 [scrollbar-gutter:stable]"
-          aria-label="Records"
+          aria-label={t("results.list.records")}
           listRef={listRef}
           count={rows.length}
           estimateSize={RECORD_ITEM_ESTIMATED_HEIGHT}

@@ -3,6 +3,7 @@ import {
   DOC_PAGES,
   DOCS_RAW_BASE,
   getDocPage,
+  docDir,
   resolveDocAsset,
   slugForDocLink,
 } from "./docs-config";
@@ -82,3 +83,31 @@ describe("slugForDocLink", () => {
     expect(slugForDocLink(href)).toBeUndefined();
   });
 });
+
+describe("docDir", () => {
+  test("English chapters are at the root; other locales in a folder named after them", () => {
+    expect(docDir("en")).toBe("");
+    expect(docDir("pt-BR")).toBe("pt-BR/");
+    expect(docDir("zh-CN")).toBe("zh-CN/");
+  });
+});
+
+describe("resolveDocAsset from a translated chapter", () => {
+  test("`../images/x.png` reaches the shared images folder", () => {
+    expect(resolveDocAsset("../images/x.png", "pt-BR/")).toBe(DOCS_RAW_BASE + "images/x.png");
+  });
+
+  test("a path beside the chapter stays in its folder", () => {
+    expect(resolveDocAsset("./figure.png", "es/")).toBe(DOCS_RAW_BASE + "es/figure.png");
+    expect(resolveDocAsset("figure.png", "es/")).toBe(DOCS_RAW_BASE + "es/figure.png");
+  });
+
+  test("`..` cannot climb out of docs/book", () => {
+    expect(resolveDocAsset("../../../secret.png", "es/")).toBe(DOCS_RAW_BASE + "secret.png");
+  });
+
+  test("absolute URLs are returned untouched", () => {
+    expect(resolveDocAsset("https://example.org/x.png", "es/")).toBe("https://example.org/x.png");
+  });
+});
+
