@@ -59,11 +59,8 @@ export function buildSuggestionIndex(results: Result[]): SuggestionIndex {
       results.flatMap((r) => (r.taxon ? [r.taxon.reachedRank.replace(/-/g, " ")] : []))
     ),
     rule: counted(
-      results.map((r) =>
-        BeanSelectionRules.RULE_INFO[
-          BeanSelectionRules.getRuleKind(r.taxon?.consensusBeans)
-        ].label.toLowerCase()
-      )
+      // The value `rule:` matches is the rule kind, whatever the interface language.
+      results.map((r) => BeanSelectionRules.getRuleKind(r.taxon?.consensusBeans))
     ),
   };
 }

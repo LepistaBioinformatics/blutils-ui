@@ -1,4 +1,5 @@
 import { PointerEvent, ReactNode, useCallback, useRef, useState } from "react";
+import { I18n, Translate, translateEnglish, useI18n } from "@/i18n";
 
 interface TooltipState {
   x: number;
@@ -47,8 +48,35 @@ export function useChartTooltip() {
 export const SERIES = (index: number) => `var(--series-${(index % 8) + 1})`;
 export const SERIES_OTHER = "var(--series-other)";
 
-export function formatValue(value: number, weighting: "records" | "reads") {
-  return `${value.toLocaleString()} ${weighting === "reads" ? "reads" : value === 1 ? "record" : "records"}`;
+type FormatNumber = I18n["formatNumber"];
+
+export function formatValue(
+  value: number,
+  weighting: "records" | "reads",
+  t: Translate = translateEnglish,
+  formatNumber: FormatNumber = (n) => n.toLocaleString()
+) {
+  return t(`charts.value.${weighting}`, { count: value, n: formatNumber(value) });
 }
 
-export const percent = (share: number) => `${(share * 100).toFixed(share < 0.1 ? 1 : 0)}%`;
+const fixed = (value: number, digits: number, formatNumber: FormatNumber) =>
+  formatNumber(value, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false });
+
+/** Share (0–1) as a percentage; with `formatNumber`, in the reader's number format. */
+export const percent = (share: number, formatNumber?: FormatNumber) => {
+  const digits = share < 0.1 ? 1 : 0;
+  return `${formatNumber ? fixed(share * 100, digits, formatNumber) : (share * 100).toFixed(digits)}%`;
+};
+
+/** The chart formatters bound to the reader's language. */
+export function useChartFormat() {
+  const { t, formatNumber } = useI18n();
+  return {
+    t,
+    number: (value: number) => formatNumber(value),
+    /** One decimal place, as `toFixed(1)`. */
+    decimal: (value: number) => fixed(value, 1, formatNumber),
+    value: (value: number, weighting: "records" | "reads") => formatValue(value, weighting, t, formatNumber),
+    percent: (share: number) => percent(share, formatNumber),
+  };
+}

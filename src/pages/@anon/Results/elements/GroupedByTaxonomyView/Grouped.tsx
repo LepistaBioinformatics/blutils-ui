@@ -22,6 +22,15 @@ import {
 } from "@/functions/sort-records";
 import { TaxonomyCell } from "../TaxonomyCell";
 import { kebabToPlain } from "@/functions/kebab-to-plain";
+import { useI18n } from "@/i18n";
+
+/**
+ * Name of the group holding the records without a proposed taxon. It is the
+ * group key (and the `?g=` value) in every language; only its label is
+ * translated.
+ */
+export const UNIDENTIFIED_GROUP = "Unidentified";
+
 interface Props {
   results: ResultsGroupedByTaxonomy[];
   /** Name of the group to show (`?g=`); unknown or missing → first group. */
@@ -46,6 +55,7 @@ export function Grouped({
   onOpenGroup,
   onFilterTaxonomy,
 }: Props) {
+  const { t } = useI18n();
   const [currentQuery, setCurrentQuery] = useState<Result | undefined>(
     undefined
   );
@@ -63,9 +73,12 @@ export function Grouped({
   const [sort, setSort] = useState<RecordSort | null>(DEFAULT_SORT);
   const rows = useMemo(() => (group ? sortRecords(group.chunk, sort) : []), [group, sort]);
 
+  const groupTitle = (name: string, rank: string) =>
+    name === UNIDENTIFIED_GROUP ? t("results.unidentified") : kebabToScinameString(name, rank);
+
   const pagerGroups: PagerGroup[] = results.map((result) => ({
     name: result.name,
-    label: kebabToScinameString(result.name, result.rank),
+    label: groupTitle(result.name, result.rank),
     count: result.chunk.length,
   }));
 
@@ -92,7 +105,11 @@ export function Grouped({
           onChartChange={(id) => onChartChange?.(id)}
           onOpenGroup={(name) => (onOpenGroup ?? onGroupChange)(name)}
           onFilterTaxonomy={(path) => onFilterTaxonomy?.(path)}
-          groupLabel={(name) => name.replace(/-/g, " ").replace(/(^|\s)\S/g, (c) => c.toUpperCase())}
+          groupLabel={(name) =>
+            name === UNIDENTIFIED_GROUP
+              ? t("results.unidentified")
+              : name.replace(/-/g, " ").replace(/(^|\s)\S/g, (c) => c.toUpperCase())
+          }
         />
       </div>
     );
@@ -104,7 +121,7 @@ export function Grouped({
         <h3 className="mb-2 mt-4 shrink-0 px-4 text-gray-900 dark:text-gray-100">
           <div className="flex items-baseline gap-8">
             <div className="truncate text-3xl">
-              {kebabToScinameString(group.name, group.rank)}
+              {groupTitle(group.name, group.rank)}
             </div>
             <div className="mt-1 text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
               {kebabToPlain(group.rank)}
@@ -125,7 +142,7 @@ export function Grouped({
           <VirtualList
             key={group.name}
             className="flex-1 [scrollbar-gutter:stable]"
-            aria-label="Group records"
+            aria-label={t("results.list.groupRecords")}
             listRef={listRef}
             count={rows.length}
             estimateSize={RECORD_ITEM_ESTIMATED_HEIGHT}

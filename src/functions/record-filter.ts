@@ -1,5 +1,6 @@
 import { Result } from "@/types/BlutilsResult";
 import { BeanSelectionRules } from "@/types/BeanSelectionRules";
+import { Translate, translateEnglish } from "@/i18n";
 
 export type TextKey = "q" | "t" | "rank" | "rule";
 export type Metric = "id" | "bits";
@@ -84,25 +85,26 @@ export function serializeFilter(tokens: FilterToken[]): string {
   return tokens.map(serializeToken).join(" ");
 }
 
-/** Short human label for a chip. */
+/** Short human label for a chip, in English. Safe as a `map` callback. */
 export function tokenLabel(token: FilterToken): string {
+  return localizedTokenLabel(token);
+}
+
+/** Short human label for a chip, in the language of `t`. The values stay as typed. */
+export function localizedTokenLabel(token: FilterToken, t: Translate = translateEnglish): string {
   switch (token.kind) {
     case "text":
       return `"${token.value}"`;
     case "q":
-      return `Query: ${token.value}`;
     case "t":
-      return `Taxonomy: ${token.value}`;
     case "rank":
-      return `Rank: ${token.value}`;
     case "rule":
-      return `Rule: ${token.value}`;
+      return t(`records.filter.chip.${token.kind}`, { value: token.value });
     case "id":
-      return `Identity ${token.op} ${token.value}%`;
     case "bits":
-      return `Bit score ${token.op} ${token.value}`;
+      return t(`records.filter.chip.${token.kind}`, { op: token.op, value: token.value });
     case "has":
-      return token.value === "match" ? "Matched only" : "Unmatched only";
+      return t(token.value === "match" ? "records.filter.chip.matched" : "records.filter.chip.unmatched");
   }
 }
 

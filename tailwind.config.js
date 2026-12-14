@@ -22,15 +22,33 @@ module.exports = {
         // Lepista Bioinformatics Lab design system.
         // Tokens mirror lbl-landing-page/src/app/globals.css.
         //
-        // Harmonic neutrals that bridge the violet identity and the amber group
-        // accent — a warm paper in light, a violet-charcoal in dark, and a deep
-        // violet-tinted ink for text. Kept off pure black/white so contrast
-        // reads strong but soft.
-        canvas: '#faf8f4',
+        // Harmonic neutrals built around the violet identity: every neutral
+        // carries a slight violet tint, so the light and dark themes share one
+        // family. Kept off pure black/white so contrast reads strong but soft.
+        //
+        // The light canvas is deliberately not the landing page's warm paper:
+        // it is a soft cool tone, darker than the surfaces (panels) and lighter
+        // than the gray-100 controls, so both stay visible on it.
+        canvas: '#f1f0f6',
         'canvas-dark': '#15131a',
-        surface: '#ffffff',
+        surface: '#fbfbfd',
         'surface-dark': '#211d29',
         ink: '#2b2533',
+        // Tailwind's blue-gray scale replaced by the violet-tinted neutrals.
+        // Controls use gray-100 in light and gray-700 in dark.
+        gray: {
+          50: '#f6f5fa',
+          100: '#e4e3ed',
+          200: '#d8d6e3',
+          300: '#c8c5d6',
+          400: '#9c98ae',
+          500: '#6c6880',
+          600: '#4f4b62',
+          700: '#38344a',
+          800: '#272433',
+          900: '#1b1923',
+          950: '#100f16',
+        },
         //
         // Level 1 — global lab identity (violet, Lepista nuda).
         brand: {
@@ -46,8 +64,9 @@ module.exports = {
           900: '#2a153a',
           950: '#120a19',
         },
-        // Level 2 — Bioinformatics product group accent (amber).
-        // blutils belongs to this group, so amber is this app's accent.
+        // Level 2 — Bioinformatics product group accent (amber). Kept as a
+        // token, but the viewer's own accents (active items, section labels)
+        // use the violet brand scale: amber clashed with the neutrals.
         science: {
           50: '#fffbeb',
           100: '#fef3c7',

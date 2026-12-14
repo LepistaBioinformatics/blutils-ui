@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { openWrapControls } from "@/test-utils";
 import { WrapCharacterControl } from "./WrapCharacterControl";
 
 // Zymo-like read names: "<run>.<read>_size_<n>"
@@ -15,6 +16,8 @@ const ZYMO_LIKE = [
 function renderControl(value: string | undefined, queries = ZYMO_LIKE) {
   const onChange = jest.fn();
   const utils = render(<WrapCharacterControl value={value} onChange={onChange} queries={queries} />);
+  // these tests are about the options; the closed state has its own tests below
+  openWrapControls();
   return { ...utils, onChange };
 }
 
@@ -99,6 +102,7 @@ describe("WrapCharacterControl", () => {
 
   test("clicking a suggestion applies it; clicking it again removes it", () => {
     render(<Stateful />);
+    openWrapControls();
     const dot = () => screen.getByRole("button", { name: 'Use "." as wrap character (2 groups)' });
     expect(dot()).toHaveAttribute("aria-pressed", "false");
 
@@ -135,6 +139,7 @@ describe("WrapCharacterControl", () => {
 
   test("'Clear wrap character' shows only when a character is set and clears it", () => {
     render(<Stateful />);
+    openWrapControls();
     expect(screen.queryByRole("button", { name: "Clear wrap character" })).not.toBeInTheDocument();
     userEvent.type(input(), "_{enter}");
     expect(current()).toBe("_");
@@ -160,7 +165,78 @@ describe("WrapCharacterControl", () => {
         <WrapCharacterControl value={undefined} onChange={jest.fn()} queries={ZYMO_LIKE} />
       </>
     );
+    openWrapControls();
     const [a, b] = screen.getAllByLabelText("Wrap character");
     expect(a.id).not.toBe(b.id);
+  });
+
+  describe("closed by default", () => {
+    const toggle = () => screen.getByRole("button", { name: /^Group by prefix/ });
+    const closed = (value: string | undefined, queries = ZYMO_LIKE) =>
+      render(<WrapCharacterControl value={value} onChange={jest.fn()} queries={queries} />);
+
+    test("starts as one closed row, without the options", () => {
+      closed(undefined);
+      expect(toggle()).toHaveAttribute("aria-expanded", "false");
+      expect(screen.queryByLabelText("Wrap character")).not.toBeInTheDocument();
+      expect(screen.queryByText("Suggested")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("wrap-preview")).not.toBeInTheDocument();
+      expect(suggestions()).toEqual([]);
+    });
+
+    test("clicking opens the options; clicking again closes them", () => {
+      closed(undefined);
+      userEvent.click(toggle());
+      expect(toggle()).toHaveAttribute("aria-expanded", "true");
+      expect(input()).toBeInTheDocument();
+      expect(suggestions()).toEqual(['Use "." as wrap character (2 groups)']);
+      // the row controls the panel it opened
+      expect(document.getElementById(toggle().getAttribute("aria-controls")!)).toContainElement(input());
+
+      userEvent.click(toggle());
+      expect(toggle()).toHaveAttribute("aria-expanded", "false");
+      expect(screen.queryByLabelText("Wrap character")).not.toBeInTheDocument();
+    });
+
+    test("with suggestions and no character, the closed row announces how many there are", () => {
+      closed(undefined);
+      expect(screen.getByTestId("wrap-notice")).toHaveTextContent("1 suggestion");
+      expect(toggle()).toHaveAccessibleName("Group by prefix 1 suggestion");
+    });
+
+    test("the notice counts every suggestion", () => {
+      // "_" and "." both group these queries
+      closed(undefined, ["A_1.x", "A_2.x", "B_1.y", "B_1.z"]);
+      expect(screen.getByTestId("wrap-notice")).toHaveTextContent("2 suggestions");
+      userEvent.click(toggle());
+      expect(suggestions()).toHaveLength(2);
+    });
+
+    test("no notice when nothing is suggested", () => {
+      closed(undefined, ["alpha", "beta", "gamma"]);
+      expect(screen.queryByTestId("wrap-notice")).not.toBeInTheDocument();
+      expect(toggle()).toHaveAccessibleName("Group by prefix");
+    });
+
+    test("once a character is chosen the closed row shows it instead of the notice", () => {
+      closed(".");
+      expect(screen.queryByTestId("wrap-notice")).not.toBeInTheDocument();
+      expect(toggle()).toHaveAccessibleName("Group by prefix .");
+    });
+
+    test("a chosen space is named on the closed row", () => {
+      closed(" ", ["a 1", "a 2", "b 1", "b 2"]);
+      expect(toggle()).toHaveAccessibleName("Group by prefix space");
+    });
+
+    test("choosing a suggestion keeps the options open and replaces the notice", () => {
+      render(<Stateful />);
+      expect(screen.getByTestId("wrap-notice")).toBeInTheDocument();
+      userEvent.click(toggle());
+      userEvent.click(screen.getByRole("button", { name: 'Use "." as wrap character (2 groups)' }));
+      expect(current()).toBe(".");
+      expect(toggle()).toHaveAttribute("aria-expanded", "true");
+      expect(screen.queryByTestId("wrap-notice")).not.toBeInTheDocument();
+    });
   });
 });

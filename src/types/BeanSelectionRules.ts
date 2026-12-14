@@ -1,3 +1,5 @@
+import { Translate, translateEnglish } from "@/i18n";
+import { records } from "@/i18n/locales/en/records";
 import { ConsensusBean } from "./BlutilsResult";
 
 export namespace BeanSelectionRules {
@@ -16,32 +18,12 @@ export namespace BeanSelectionRules {
 
     export const RULE_KINDS: RuleKind[] = ["unanimous", "majority", "ambiguous", "unresolved"];
 
-    export const RULE_INFO: Record<RuleKind, { label: string; summary: string; explanation: string }> = {
-        unanimous: {
-            label: "Unanimous",
-            summary: "Only one consensus bean",
-            explanation:
-                "Every reference hit that reached the consensus agrees on a single taxon, so that taxon is proposed directly.",
-        },
-        majority: {
-            label: "Majority",
-            summary: "Twice the occurrences of the second most frequent taxon",
-            explanation:
-                "Several taxa compete. The most frequent one is proposed because it has at least twice the occurrences of the runner-up.",
-        },
-        ambiguous: {
-            label: "Ambiguous",
-            summary: "No taxon reaches twice the occurrences of the runner-up",
-            explanation:
-                "Several taxa compete and none has at least twice the occurrences of the runner-up, so no more specific taxon is proposed than the consensus one.",
-        },
-        unresolved: {
-            label: "Unresolved",
-            summary: "No consensus beans",
-            explanation:
-                "The record has no consensus beans (no significant match, or the engine reported none), so no taxon can be proposed from them.",
-        },
-    };
+    /**
+     * The English texts of every rule. To show them in the reader's language,
+     * render `records.rules.<kind>.{label,summary,explanation}` with `t`.
+     */
+    export const RULE_INFO: Record<RuleKind, { label: string; summary: string; explanation: string }> =
+        records.rules;
 
     /**
      * The rule as a word. Rule 0 is split: `ambiguous` when beans exist but
@@ -58,16 +40,17 @@ export namespace BeanSelectionRules {
      * Get the description of the rule as a string
      * 
      * @param rule The rule to get the description for
+     * @param t Translates the description (English by default)
      * @returns The rule description
      */
-    export function getRuleDescription(rule: number): string {
+    export function getRuleDescription(rule: number, t: Translate = translateEnglish): string {
         switch (rule) {
             case Rules.NO_BEANS:
-                return "No consensus beans";
+                return t("records.rules.unresolved.summary");
             case Rules.ABSOLUTE_BEAN:
-                return "Only one consensus bean";
+                return t("records.rules.unanimous.summary");
             case Rules.TWICE_OF_SECOND_BEAN:
-                return "Twice the occurrences of the second most frequent taxon";
+                return t("records.rules.majority.summary");
             default:
                 throw new Error("Invalid rule");
         }

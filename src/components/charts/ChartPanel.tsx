@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { MessageKey, useI18n } from "@/i18n";
 import {
   abundance,
   CHART_RANKS,
@@ -22,21 +23,21 @@ export type ChartKind = "taxonomy" | "subject";
 
 interface ChartDef {
   id: string;
-  label: string;
+  labelKey: MessageKey;
   /** Whether the chart aggregates by a rank (shows the rank selector). */
   ranked: boolean;
 }
 
 export const CHARTS: Record<ChartKind, ChartDef[]> = {
   taxonomy: [
-    { id: "abundance", label: "Abundance", ranked: true },
-    { id: "sunburst", label: "Lineage", ranked: false },
-    { id: "confidence", label: "Confidence", ranked: false },
+    { id: "abundance", labelKey: "charts.panel.kinds.abundance", ranked: true },
+    { id: "sunburst", labelKey: "charts.panel.kinds.sunburst", ranked: false },
+    { id: "confidence", labelKey: "charts.panel.kinds.confidence", ranked: false },
   ],
   subject: [
-    { id: "composition", label: "Composition", ranked: true },
-    { id: "heatmap", label: "Heatmap", ranked: true },
-    { id: "summary", label: "Summary", ranked: false },
+    { id: "composition", labelKey: "charts.panel.kinds.composition", ranked: true },
+    { id: "heatmap", labelKey: "charts.panel.kinds.heatmap", ranked: true },
+    { id: "summary", labelKey: "charts.panel.kinds.summary", ranked: false },
   ],
 };
 
@@ -64,6 +65,7 @@ const PILL_ON = "bg-white font-semibold text-gray-900 shadow-sm dark:bg-gray-900
 const PILL_OFF = "text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white";
 
 export function ChartPanel({ kind, groups, chart, onChartChange, onOpenGroup, onFilterTaxonomy, groupLabel }: Props) {
+  const { t } = useI18n();
   const defs = CHARTS[kind];
   const current = defs.find((d) => d.id === chart) ?? defs[0];
   const [weighting, setWeighting] = useState<Weighting>("records");
@@ -102,9 +104,9 @@ export function ChartPanel({ kind, groups, chart, onChartChange, onOpenGroup, on
   }
 
   return (
-    <section aria-label="Charts" className="flex min-h-0 flex-1 flex-col">
+    <section aria-label={t("charts.panel.label")} className="flex min-h-0 flex-1 flex-col">
       <div className="mb-4 flex shrink-0 flex-wrap items-center gap-3">
-        <div role="group" aria-label="Chart" className="inline-flex rounded-full bg-gray-100 p-0.5 dark:bg-gray-700">
+        <div role="group" aria-label={t("charts.panel.chart")} className="inline-flex rounded-full bg-gray-100 p-0.5 dark:bg-gray-700">
           {defs.map((def) => (
             <button
               key={def.id}
@@ -113,27 +115,27 @@ export function ChartPanel({ kind, groups, chart, onChartChange, onOpenGroup, on
               onClick={() => onChartChange(def.id)}
               className={`${PILL} ${def.id === current.id ? PILL_ON : PILL_OFF}`}
             >
-              {def.label}
+              {t(def.labelKey)}
             </button>
           ))}
         </div>
-        <div role="group" aria-label="Count" className="inline-flex rounded-full bg-gray-100 p-0.5 dark:bg-gray-700">
+        <div role="group" aria-label={t("charts.panel.count")} className="inline-flex rounded-full bg-gray-100 p-0.5 dark:bg-gray-700">
           {(["records", "reads"] as Weighting[]).map((w) => (
             <button
               key={w}
               type="button"
               aria-pressed={weighting === w}
-              title={w === "reads" ? "Weight each query by the reads in its name (size_N)" : "One per query"}
+              title={t(`charts.panel.weightingHint.${w}`)}
               onClick={() => setWeighting(w)}
               className={`${PILL} capitalize ${weighting === w ? PILL_ON : PILL_OFF}`}
             >
-              {w}
+              {t(`charts.panel.weighting.${w}`)}
             </button>
           ))}
         </div>
         {current.ranked && (
           <label className="inline-flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
-            Rank
+            {t("charts.panel.rank")}
             <select
               value={rank}
               onChange={(event) => setRank(event.target.value as ChartRank)}
@@ -141,7 +143,7 @@ export function ChartPanel({ kind, groups, chart, onChartChange, onOpenGroup, on
             >
               {CHART_RANKS.map((r) => (
                 <option key={r} value={r}>
-                  {r}
+                  {t(`charts.ranks.${r}`)}
                 </option>
               ))}
             </select>

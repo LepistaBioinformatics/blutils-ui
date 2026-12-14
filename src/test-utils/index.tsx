@@ -1,5 +1,6 @@
 import { ReactElement } from "react";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { ConsensusBean, Result, Taxon } from "@/types/BlutilsResult";
 
@@ -37,3 +38,15 @@ export function makeTaxon(overrides: Partial<Taxon> = {}): Taxon {
 export function makeResult(overrides: Partial<Result> = {}): Result {
   return { query: "query-1", taxon: makeTaxon(), ...overrides };
 }
+
+/**
+ * The wrap character control starts closed. Opens every copy on screen (the
+ * subject view renders two) so its options can be reached.
+ */
+export function openWrapControls() {
+  screen
+    .queryAllByTestId("wrap-toggle")
+    .filter((toggle) => toggle.getAttribute("aria-expanded") === "false")
+    .forEach((toggle) => userEvent.click(toggle));
+}
+

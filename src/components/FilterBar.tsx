@@ -5,7 +5,7 @@ import {
   FilterToken,
   parseFilter,
   serializeToken,
-  tokenLabel,
+  localizedTokenLabel,
 } from "@/functions/record-filter";
 import {
   activeValueToken,
@@ -14,6 +14,7 @@ import {
   ValueSuggestion,
 } from "@/functions/filter-suggestions";
 import { TaxonomyTreeNode } from "@/functions/taxonomy-tree";
+import { MessageKey, useI18n } from "@/i18n";
 import { TaxonomyTreeModal } from "./TaxonomyTreeModal";
 
 interface Props {
@@ -26,14 +27,17 @@ interface Props {
   footer?: ReactNode;
 }
 
-const PREFIXES: { label: string; prefix: string }[] = [
-  { label: "Query", prefix: "q:" },
-  { label: "Taxonomy", prefix: "t:" },
-  { label: "Rank", prefix: "rank:" },
-  { label: "Rule", prefix: "rule:" },
-  { label: "Identity", prefix: "id>=" },
-  { label: "Bit score", prefix: "bits>=" },
+const PREFIXES: { label: MessageKey; prefix: string }[] = [
+  { label: "records.filter.prefixes.query", prefix: "q:" },
+  { label: "records.filter.prefixes.taxonomy", prefix: "t:" },
+  { label: "records.filter.prefixes.rank", prefix: "rank:" },
+  { label: "records.filter.prefixes.rule", prefix: "rule:" },
+  { label: "records.filter.prefixes.identity", prefix: "id>=" },
+  { label: "records.filter.prefixes.bitScore", prefix: "bits>=" },
 ];
+
+// Filter syntax, shown as typed in every language.
+const PLACEHOLDER_EXAMPLE = 'q:SRR207 t:"bacillus" id>=97';
 
 const BUTTON =
   "shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white";
@@ -48,6 +52,7 @@ const sameToken = (a: FilterToken, b: FilterToken) => serializeToken(a) === seri
  * values, and the tree adds `t:` chips.
  */
 export function FilterBar({ tokens, onChange, tree, suggestions, footer }: Props) {
+  const { t } = useI18n();
   const [draft, setDraft] = useState("");
   const [treeOpen, setTreeOpen] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -70,10 +75,10 @@ export function FilterBar({ tokens, onChange, tree, suggestions, footer }: Props
     for (const token of added) {
       // `has:match` and `no:match` exclude each other.
       if (token.kind === "has") {
-        const at = next.findIndex((t) => t.kind === "has");
+        const at = next.findIndex((other) => other.kind === "has");
         if (at !== -1) next.splice(at, 1);
       }
-      if (!next.some((t) => sameToken(t, token))) next.push(token);
+      if (!next.some((other) => sameToken(other, token))) next.push(token);
     }
     onChange(next);
   };
@@ -124,11 +129,11 @@ export function FilterBar({ tokens, onChange, tree, suggestions, footer }: Props
   };
 
   const hasToken = (value: "match" | "no-match") =>
-    tokens.some((t) => t.kind === "has" && t.value === value);
+    tokens.some((token) => token.kind === "has" && token.value === value);
 
   const toggleHas = (value: "match" | "no-match") =>
     hasToken(value)
-      ? onChange(tokens.filter((t) => !(t.kind === "has" && t.value === value)))
+      ? onChange(tokens.filter((token) => !(token.kind === "has" && token.value === value)))
       : add([{ kind: "has", value }]);
 
   return (
@@ -136,7 +141,7 @@ export function FilterBar({ tokens, onChange, tree, suggestions, footer }: Props
       <div className="flex flex-wrap items-center gap-2 px-4 pb-1 pt-3">
         <HiOutlineSearch aria-hidden className="h-5 w-5 shrink-0 text-gray-400" />
         {tokens.map((token) => {
-          const label = tokenLabel(token);
+          const label = localizedTokenLabel(token, t);
           return (
             <span
               key={serializeToken(token)}
@@ -146,9 +151,9 @@ export function FilterBar({ tokens, onChange, tree, suggestions, footer }: Props
               {label}
               <button
                 type="button"
-                aria-label={`Remove filter ${label}`}
+                aria-label={t("records.filter.remove", { filter: label })}
                 className="rounded-full p-0.5 hover:bg-gray-200 dark:hover:bg-gray-600"
-                onClick={() => onChange(tokens.filter((t) => !sameToken(t, token)))}
+                onClick={() => onChange(tokens.filter((other) => !sameToken(other, token)))}
               >
                 <HiX aria-hidden className="h-3 w-3" />
               </button>
@@ -159,7 +164,7 @@ export function FilterBar({ tokens, onChange, tree, suggestions, footer }: Props
           ref={inputRef}
           type="search"
           role="combobox"
-          aria-label="Filter records"
+          aria-label={t("records.filter.label")}
           aria-autocomplete="list"
           aria-expanded={open}
           aria-controls={listboxId}
@@ -170,7 +175,9 @@ export function FilterBar({ tokens, onChange, tree, suggestions, footer }: Props
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           placeholder={
-            tokens.length > 0 ? "Add a filter…" : 'Filter records… e.g. q:SRR207 t:"bacillus" id>=97'
+            tokens.length > 0
+              ? t("records.filter.placeholderMore")
+              : t("records.filter.placeholder", { example: PLACEHOLDER_EXAMPLE })
           }
           className="min-w-[10rem] flex-1 border-0 bg-transparent p-0.5 text-base outline-none text-gray-900 placeholder:text-gray-400 focus:ring-0 dark:text-gray-100"
         />
@@ -180,7 +187,7 @@ export function FilterBar({ tokens, onChange, tree, suggestions, footer }: Props
             className="shrink-0 whitespace-nowrap text-xs text-gray-500 hover:text-gray-900 hover:underline dark:text-gray-400"
             onClick={() => onChange([])}
           >
-            Clear filters
+            {t("records.filter.clear")}
           </button>
         )}
       </div>
@@ -189,7 +196,7 @@ export function FilterBar({ tokens, onChange, tree, suggestions, footer }: Props
         <ul
           id={listboxId}
           role="listbox"
-          aria-label={`${PREFIXES.find((p) => p.prefix === `${active.key}:`)?.label ?? "Value"} suggestions`}
+          aria-label={t(`records.filter.suggestions.${active.key}`)}
           className="absolute left-3 right-3 top-full z-20 mt-1 max-h-72 overflow-auto rounded-xl bg-white py-1 shadow-lg ring-1 ring-gray-200 dark:bg-gray-800 dark:ring-gray-700"
         >
           {options.map((option, index) => (
@@ -221,10 +228,10 @@ export function FilterBar({ tokens, onChange, tree, suggestions, footer }: Props
             key={prefix}
             type="button"
             className={BUTTON}
-            title={`Insert ${prefix}`}
+            title={t("records.filter.insert", { prefix })}
             onClick={() => insertPrefix(prefix)}
           >
-            + {label}
+            + {t(label)}
           </button>
         ))}
         <span aria-hidden className="mx-1 text-gray-300 dark:text-gray-600">·</span>
@@ -234,7 +241,7 @@ export function FilterBar({ tokens, onChange, tree, suggestions, footer }: Props
           className={hasToken("match") ? BUTTON_ACTIVE : BUTTON}
           onClick={() => toggleHas("match")}
         >
-          Matched
+          {t("records.filter.matched")}
         </button>
         <button
           type="button"
@@ -242,14 +249,14 @@ export function FilterBar({ tokens, onChange, tree, suggestions, footer }: Props
           className={hasToken("no-match") ? BUTTON_ACTIVE : BUTTON}
           onClick={() => toggleHas("no-match")}
         >
-          Unmatched
+          {t("records.filter.unmatched")}
         </button>
         <button
           type="button"
           className={`${BUTTON} inline-flex items-center gap-1`}
           onClick={() => setTreeOpen(true)}
         >
-          <PiTreeStructure aria-hidden /> Taxonomy tree
+          <PiTreeStructure aria-hidden /> {t("records.filter.taxonomyTree")}
         </button>
       </div>
 

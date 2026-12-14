@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { WeightedNode, Weighting } from "@/functions/chart-data";
-import { formatValue, percent, SERIES, SERIES_OTHER, useChartTooltip } from "./ChartTooltip";
+import { SERIES, SERIES_OTHER, useChartFormat, useChartTooltip } from "./ChartTooltip";
 
 interface Props {
   tree: WeightedNode[];
@@ -48,6 +48,7 @@ interface Arc {
  */
 export function LineageSunburst({ tree, weighting, onFilter }: Props) {
   const { containerRef, bind, node } = useChartTooltip();
+  const { t, value: formatValue, percent } = useChartFormat();
   const [trail, setTrail] = useState<WeightedNode[]>([]);
   const focus = trail[trail.length - 1];
   const roots = focus ? focus.children : tree;
@@ -89,13 +90,13 @@ export function LineageSunburst({ tree, weighting, onFilter }: Props) {
 
   return (
     <div ref={containerRef} className="relative flex flex-col items-center gap-3">
-      <nav aria-label="Sunburst zoom" className="flex flex-wrap items-center gap-1 text-sm">
+      <nav aria-label={t("charts.sunburst.zoomNav")} className="flex flex-wrap items-center gap-1 text-sm">
         <button
           type="button"
           onClick={() => setTrail([])}
           className={`rounded px-1.5 py-0.5 hover:bg-gray-100 dark:hover:bg-gray-800 ${trail.length === 0 ? "font-semibold" : "text-gray-500"}`}
         >
-          All
+          {t("charts.sunburst.all")}
         </button>
         {trail.map((step, index) => (
           <span key={step.path} className="inline-flex items-center gap-1">
@@ -115,15 +116,19 @@ export function LineageSunburst({ tree, weighting, onFilter }: Props) {
             onClick={() => onFilter(focus.path)}
             className="ml-2 rounded-full bg-gray-800 px-3 py-0.5 text-xs font-medium text-white hover:bg-gray-700 dark:bg-gray-200 dark:text-gray-900"
           >
-            Filter by {capitalize(focus.name)}
+            {t("charts.sunburst.filterBy", { taxon: capitalize(focus.name) })}
           </button>
         )}
       </nav>
 
-      <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label={`Lineage sunburst${focus ? ` of ${capitalize(focus.name)}` : ""}`} className="max-w-full">
+      <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label={focus ? t("charts.sunburst.labelOf", { taxon: capitalize(focus.name) }) : t("charts.sunburst.label")} className="max-w-full">
         {arcs.map((arc) => {
           const r0 = INNER + arc.depth * RING;
-          const label = `${capitalize(arc.node.name)}: ${formatValue(arc.node.value, weighting)}, ${percent(arc.node.value / (total || 1))}`;
+          const params = {
+            name: capitalize(arc.node.name),
+            value: formatValue(arc.node.value, weighting),
+            share: percent(arc.node.value / (total || 1)),
+          };
           const zoomable = arc.node.children.length > 0;
           return (
             <path
@@ -134,7 +139,7 @@ export function LineageSunburst({ tree, weighting, onFilter }: Props) {
               fillOpacity={arc.opacity}
               role="button"
               tabIndex={0}
-              aria-label={zoomable ? `${label}. Zoom in` : label}
+              aria-label={t(zoomable ? "charts.sunburst.zoom" : "charts.mark.label", params)}
               className="cursor-pointer outline-none hover:brightness-110 focus-visible:brightness-110"
               onClick={() => zoomable && setTrail([...trail, ...pathTo(roots, arc.node)])}
               onKeyDown={(event) => {
@@ -155,7 +160,7 @@ export function LineageSunburst({ tree, weighting, onFilter }: Props) {
           );
         })}
         <text x={CENTER} y={CENTER - 4} textAnchor="middle" className="fill-gray-900 text-sm font-semibold dark:fill-gray-100">
-          {focus ? capitalize(focus.name) : "All"}
+          {focus ? capitalize(focus.name) : t("charts.sunburst.all")}
         </text>
         <text x={CENTER} y={CENTER + 14} textAnchor="middle" className="fill-gray-500 text-xs dark:fill-gray-400">
           {formatValue(total, weighting)}

@@ -8,6 +8,7 @@ import { BeanSelectionRules } from "@/types/BeanSelectionRules";
 import { Result } from "@/types/BlutilsResult";
 import { Modal } from "flowbite-react";
 import { translateRank } from "./TaxonomyCell";
+import { useI18n } from "@/i18n";
 
 interface Props {
   result: Result | undefined;
@@ -38,25 +39,26 @@ function lineageLevels(taxonomy: string | null): [string, string][] {
     });
 }
 
-const yesNo = (value: boolean) => (value ? "Yes" : "No");
-
 /** Everything shown in the record's row, in full, plus the consensus beans. */
 export function ConsensusModal({ result, openModal, setOpenModal }: Props) {
+  const { t, rich } = useI18n();
   if (!result) return null;
+
+  const yesNo = (value: boolean) => t(value ? "results.modal.details.yes" : "results.modal.details.no");
 
   const taxon = result.taxon;
   const mostProbable = BeanSelectionRules.getMostProbableTaxon(taxon?.consensusBeans);
   const rule = BeanSelectionRules.getRuleKind(taxon?.consensusBeans);
-  const ruleInfo = BeanSelectionRules.RULE_INFO[rule];
   const beans = taxon?.consensusBeans ?? [];
 
   const details: [string, ReactNode][] = [];
-  if (result.runId) details.push(["Run", result.runId]);
+  if (result.runId) details.push([t("results.modal.details.run"), result.runId]);
   if (taxon) {
-    details.push(["Reached rank", kebabToPlain(taxon.reachedRank)]);
-    if (taxon.maxAllowedRank) details.push(["Max allowed rank", kebabToPlain(taxon.maxAllowedRank)]);
-    details.push(["Single match", yesNo(taxon.singleMatch)]);
-    details.push(["Mutated", yesNo(taxon.mutated)]);
+    details.push([t("results.modal.details.reachedRank"), kebabToPlain(taxon.reachedRank)]);
+    if (taxon.maxAllowedRank)
+      details.push([t("results.modal.details.maxAllowedRank"), kebabToPlain(taxon.maxAllowedRank)]);
+    details.push([t("results.modal.details.singleMatch"), yesNo(taxon.singleMatch)]);
+    details.push([t("results.modal.details.mutated"), yesNo(taxon.mutated)]);
   }
 
   return (
@@ -70,11 +72,11 @@ export function ConsensusModal({ result, openModal, setOpenModal }: Props) {
       <Modal.Body>
         <div className="flex flex-col gap-5 text-gray-900 dark:text-gray-100">
           {!taxon ? (
-            <p className="text-gray-500 dark:text-gray-400">No significant match</p>
+            <p className="text-gray-500 dark:text-gray-400">{t("results.modal.noMatch")}</p>
           ) : (
             <>
               <div className="grid gap-5 md:grid-cols-[1fr_14rem]">
-                <Section title="Proposed taxon">
+                <Section title={t("results.modal.sections.proposedTaxon")}>
                   <div className="flex flex-wrap items-baseline gap-2">
                     <span className="text-lg font-semibold">
                       {kebabToSciname(taxon.identifier, taxon.reachedRank)}
@@ -85,17 +87,19 @@ export function ConsensusModal({ result, openModal, setOpenModal }: Props) {
                   </div>
                   {mostProbable.bean && mostProbable.bean.identifier !== taxon.identifier && (
                     <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
-                      Most probable: {kebabToSciname(mostProbable.bean.identifier, mostProbable.bean.rank)}
+                      {rich("results.modal.mostProbable", {
+                        taxon: kebabToSciname(mostProbable.bean.identifier, mostProbable.bean.rank),
+                      })}
                     </p>
                   )}
                 </Section>
-                <Section title="Composition">
+                <Section title={t("results.modal.sections.composition")}>
                   <CompositionBar taxon={taxon} />
                 </Section>
               </div>
 
               {taxon.taxonomy && (
-                <Section title="Taxonomy">
+                <Section title={t("results.modal.sections.taxonomy")}>
                   <dl className="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-0.5 text-sm">
                     {lineageLevels(taxon.taxonomy).map(([rank, name], index) => (
                       <div key={index} className="contents">
@@ -110,7 +114,7 @@ export function ConsensusModal({ result, openModal, setOpenModal }: Props) {
               )}
 
               {details.length > 0 && (
-                <Section title="Details">
+                <Section title={t("results.modal.sections.details")}>
                   <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-3">
                     {details.map(([label, value]) => (
                       <div key={label}>
@@ -122,18 +126,18 @@ export function ConsensusModal({ result, openModal, setOpenModal }: Props) {
                 </Section>
               )}
 
-              <Section title="Rule">
+              <Section title={t("results.modal.sections.rule")}>
                 <div className="flex flex-wrap items-center gap-2">
                   <RuleTag rule={rule} />
-                  <span className="text-sm text-gray-700 dark:text-gray-300">{ruleInfo.summary}</span>
+                  <span className="text-sm text-gray-700 dark:text-gray-300">{t(`records.rules.${rule}.summary`)}</span>
                 </div>
-                <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">{ruleInfo.explanation}</p>
+                <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">{t(`records.rules.${rule}.explanation`)}</p>
               </Section>
             </>
           )}
 
           {beans.length > 0 && (
-            <Section title={`Consensus beans (${beans.length})`}>
+            <Section title={t("results.modal.sections.beans", { count: beans.length })}>
               <div className="divide-y divide-gray-200 dark:divide-gray-600">
                 {beans.map((item, index) => {
                   const sciName = kebabToSciname(item.identifier, item.rank);
@@ -164,7 +168,7 @@ export function ConsensusModal({ result, openModal, setOpenModal }: Props) {
                       </div>
                       <div className="max-h-[150px] overflow-auto">
                         <div className="group mr-2 text-sm text-gray-600 dark:text-gray-400">
-                          Accessions
+                          {t("results.modal.accessions")}
                           <CopyToClipboard
                             text={item.accessions.join(" ")}
                             className="mb-1 ml-3 text-lg text-gray-900 dark:text-white"

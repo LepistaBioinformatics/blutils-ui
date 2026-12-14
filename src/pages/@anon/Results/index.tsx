@@ -22,14 +22,22 @@ import {
 } from "@/functions/record-filter";
 import { buildTaxonomyTree } from "@/functions/taxonomy-tree";
 import { buildSuggestionIndex } from "@/functions/filter-suggestions";
+import { MessageKey, useI18n } from "@/i18n";
+import { UNIDENTIFIED_GROUP } from "./elements/GroupedByTaxonomyView/Grouped";
 
-const VIEW_LABELS: Record<ViewType, string> = {
-  [ViewType.Table]: "Table",
-  [ViewType.GroupedByTaxonomy]: "By taxonomy",
-  [ViewType.GroupedBySubject]: "By subject",
+const VIEW_LABELS: Record<ViewType, MessageKey> = {
+  [ViewType.Table]: "results.views.table",
+  [ViewType.GroupedByTaxonomy]: "results.views.byTaxonomy",
+  [ViewType.GroupedBySubject]: "results.views.bySubject",
+};
+
+const MODE_LABELS: Record<"list" | "charts", MessageKey> = {
+  list: "results.display.list",
+  charts: "results.display.charts",
 };
 
 export function Results() {
+  const { t } = useI18n();
   const [, setSearchParams] = useSearchParams();
   const {
     view: viewType,
@@ -75,18 +83,18 @@ export function Results() {
       color="dark"
       size="sm"
       className="mr-2"
-      title="Close this result and load another file"
+      title={t("results.reset.title")}
       onClick={() => handleReset()}
     >
       <HiOutlineRefresh aria-hidden className="mr-1.5 h-4 w-4" />
-      Reset
+      {t("results.reset.label")}
     </Button>
   );
 
   const tokens = useMemo(() => parseFilter(filter), [filter]);
   const setTokens = (next: FilterToken[]) => setFilter(serializeFilter(next));
   const addTaxonomyFilter = (path: string) => {
-    if (tokens.some((t) => t.kind === "t" && t.value === path)) return;
+    if (tokens.some((token) => token.kind === "t" && token.value === path)) return;
     setTokens([...tokens, { kind: "t", value: path }]);
   };
   const chartProps = {
@@ -124,8 +132,6 @@ export function Results() {
 
   const groupedResults: ResultsGroupedByTaxonomy[] = useMemo(() => {
     if (!blutilsResult) return [];
-    const unidentifiedKey = "Unidentified";
-
     const grouped = filteredResults.reduce((acc, item) => {
       let key = undefined;
 
@@ -136,7 +142,7 @@ export function Results() {
             : item.query;
 
       } else if (viewType === ViewType.GroupedByTaxonomy) {
-        key = item.taxon ? item.taxon.identifier : unidentifiedKey;
+        key = item.taxon ? item.taxon.identifier : UNIDENTIFIED_GROUP;
 
       } else {
         throw new Error("Unknown grouping type");
@@ -178,7 +184,7 @@ export function Results() {
               <div className="flex flex-wrap items-center gap-2">
                 <div
                   role="group"
-                  aria-label="View"
+                  aria-label={t("results.views.label")}
                   className="inline-flex w-full rounded-full bg-gray-100 p-0.5 dark:bg-gray-700 md:w-auto"
                 >
                   {[ViewType.Table, ViewType.GroupedByTaxonomy, ViewType.GroupedBySubject].map(
@@ -194,7 +200,7 @@ export function Results() {
                             : "text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
                         }`}
                       >
-                        {VIEW_LABELS[type]}
+                        {t(VIEW_LABELS[type])}
                       </button>
                     )
                   )}
@@ -202,7 +208,7 @@ export function Results() {
                 {viewType !== ViewType.Table && (
                   <div
                     role="group"
-                    aria-label="Display"
+                    aria-label={t("results.display.label")}
                     className="inline-flex rounded-full bg-gray-100 p-0.5 dark:bg-gray-700"
                   >
                     {(["list", "charts"] as const).map((m) => (
@@ -217,7 +223,7 @@ export function Results() {
                             : "text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
                         }`}
                       >
-                        {m}
+                        {t(MODE_LABELS[m])}
                       </button>
                     ))}
                   </div>
@@ -243,7 +249,7 @@ export function Results() {
 
             {viewType !== ViewType.Table && groupedResults.length === 0 && (
               <p className="py-10 text-center text-gray-500 dark:text-gray-400">
-                No records match the filter.
+                {t("results.empty")}
               </p>
             )}
 

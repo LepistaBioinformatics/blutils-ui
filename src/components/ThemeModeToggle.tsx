@@ -5,6 +5,7 @@ import {
   HiOutlineMoon,
   HiOutlineSun,
 } from "react-icons/hi";
+import { useI18n } from "@/i18n";
 
 type ThemeMode = "auto" | "light" | "dark";
 
@@ -12,12 +13,6 @@ const NEXT_MODE: Record<ThemeMode, ThemeMode> = {
   auto: "light",
   light: "dark",
   dark: "auto",
-};
-
-const LABEL: Record<ThemeMode, string> = {
-  auto: "System",
-  light: "Light",
-  dark: "Dark",
 };
 
 const ICON: Record<ThemeMode, typeof HiOutlineSun> = {
@@ -37,6 +32,7 @@ function asThemeMode(mode: string): ThemeMode {
  * preference, including changes made while the app is open.
  */
 export function ThemeModeToggle() {
+  const { t } = useI18n();
   const { mode: rawMode, setMode } = useThemeMode();
   const mode = asThemeMode(rawMode);
 
@@ -53,7 +49,10 @@ export function ThemeModeToggle() {
 
   const next = NEXT_MODE[mode];
   const Icon = ICON[mode];
-  const label = `Theme: ${LABEL[mode]} (switch to ${LABEL[next]})`;
+  const label = t("shell.theme.toggle", {
+    current: t(`shell.theme.${mode}`),
+    next: t(`shell.theme.${next}`),
+  });
 
   return (
     <button

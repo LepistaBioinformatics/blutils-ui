@@ -19,6 +19,7 @@ import {
   RecordSort,
   sortRecords,
 } from "@/functions/sort-records";
+import { useI18n } from "@/i18n";
 
 interface Props {
   results: ResultsGroupedByQuery[];
@@ -51,6 +52,7 @@ export function Grouped({
   onWrapCharacterChange,
   queries,
 }: Props) {
+  const { t } = useI18n();
   const [currentQuery, setCurrentQuery] = useState<Result | undefined>(
     undefined
   );
@@ -138,7 +140,7 @@ export function Grouped({
           <VirtualList
             key={group.name}
             className="flex-1 [scrollbar-gutter:stable]"
-            aria-label="Group records"
+            aria-label={t("results.list.groupRecords")}
             listRef={listRef}
             count={rows.length}
             estimateSize={RECORD_ITEM_ESTIMATED_HEIGHT}
